@@ -206,9 +206,11 @@ final class SpaceModel: ObservableObject {
     @Published var cleanEntries: [CleanEntry] = []
     @Published var cleanChecked: Set<String> = []
     @Published var cleanLoading = false
+    @Published var cleanAsking = false
     @Published var cleanResult: [String: (moved: Int64, count: Int, skipped: [Skipped])] = [:]
 
     func showClean(_ kind: String) {
+        cleanAsking = false
         if cleanOpen == kind { cleanOpen = nil; return }
         cleanOpen = kind
         cleanEntries = []
@@ -226,13 +228,15 @@ final class SpaceModel: ObservableObject {
     var cleanSelection: [CleanEntry] { cleanEntries.filter { cleanChecked.contains($0.id) && !$0.protected } }
 
     func checkToggle(_ id: String) {
+        cleanAsking = false
         if cleanChecked.contains(id) { cleanChecked.remove(id) } else { cleanChecked.insert(id) }
     }
 
     func runClean() {
         guard let kind = cleanOpen else { return }
         let sel = cleanSelection
-        guard !sel.isEmpty, Cleaner.confirm(total: sel.reduce(0) { $0 + $1.size }, count: sel.count) else { return }
+        cleanAsking = false
+        guard !sel.isEmpty else { return }
         let r = Cleaner.trash(sel, kind: kind)
         cleanResult[kind] = r
         cleanOpen = nil
@@ -434,10 +438,19 @@ struct CleanList: View {
                     Text(L("%d chosen · %@", sel.count, bytesText(sel.reduce(0) { $0 + $1.size })))
                         .font(.system(size: 12, weight: .semibold))
                     Spacer()
-                    PillButton(title: L("Move to Trash"), color: Palette.red) { model.runClean() }
-                        .frame(width: 190).disabled(sel.isEmpty)
+                    if !model.cleanAsking {
+                        PillButton(title: L("Move to Trash"), color: Palette.red) { model.cleanAsking = true }
+                            .frame(width: 190).disabled(sel.isEmpty)
+                    }
                 }
                 .padding(.top, 6)
+                if model.cleanAsking {
+                    ConfirmStrip(question: Cleaner.question(count: model.cleanSelection.count),
+                                 detail: Cleaner.questionDetail(total: model.cleanSelection.reduce(0) { $0 + $1.size }),
+                                 action: L("Move to Trash"),
+                                 cancel: { model.cleanAsking = false },
+                                 confirm: { model.runClean() })
+                }
             }
         }
         .padding(.leading, 46)
@@ -462,5 +475,30 @@ struct CleanResultView: View {
         .padding(10)
         .background(RoundedRectangle(cornerRadius: 10).fill(Palette.pillBackground(.ok).opacity(0.5)))
         .padding(.leading, 46)
+    }
+}
+
+/// Asks in the page itself before something is changed. Nothing happens until the red button is clicked.
+struct ConfirmStrip: View {
+    let question: String
+    let detail: String
+    let action: String
+    let cancel: () -> Void
+    let confirm: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "questionmark.circle.fill").font(.system(size: 18)).foregroundColor(Palette.orange)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(question).font(.system(size: 13, weight: .bold))
+                Text(detail).font(.system(size: 12)).foregroundColor(Color(hex: 0xC7CAD3))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 8)
+            PillButton(title: L("Cancel"), color: Palette.selected, action: cancel).frame(width: 120)
+            PillButton(title: action, color: Palette.red, action: confirm).frame(width: 170)
+        }
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 12).fill(Palette.pillBackground(.warn).opacity(0.6)))
     }
 }

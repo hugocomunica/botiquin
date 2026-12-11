@@ -99,13 +99,12 @@ enum Cleaner {
         return n.lowercased().hasPrefix("com.apple.")
     }
 
-    static func confirm(total: Int64, count: Int) -> Bool {
-        let a = NSAlert()
-        a.messageText = count == 1 ? L("Move 1 folder to the Trash?") : L("Move %d folders to the Trash?", count)
-        a.informativeText = L("%@ in total. Nothing is deleted yet: you can take them back out of the Trash.", bytesText(total))
-        a.addButton(withTitle: L("Move to Trash"))
-        a.addButton(withTitle: L("Cancel"))
-        return a.runModal() == .alertFirstButtonReturn
+    /// The question asked in the page before anything moves (no pop-up dialog: it stays until you answer).
+    static func question(count: Int) -> String {
+        count == 1 ? L("Move 1 folder to the Trash?") : L("Move %d folders to the Trash?", count)
+    }
+    static func questionDetail(total: Int64) -> String {
+        L("%@ in total. Nothing is deleted yet: you can take them back out of the Trash.", bytesText(total))
     }
 
     static func openTrash() {

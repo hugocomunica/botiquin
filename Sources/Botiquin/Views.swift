@@ -14,6 +14,7 @@ struct RootView: View {
                     case .disks: DisksView()
                     case .space: SpaceView()
                     case .firstAid: FirstAidView()
+                    case .repair: RepairView()
                     default: ComingSoon(section: model.section)
                     }
                 }
