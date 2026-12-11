@@ -101,3 +101,5 @@
 "%@ written" = "%@ escritos";
 "No media errors" = "Sin errores de medios";
 "%@ media errors" = "%@ errores de medios";
+"Copy report" = "Copiar informe";
+"Copied" = "Copiado";

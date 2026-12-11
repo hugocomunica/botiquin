@@ -54,6 +54,7 @@ final class Model: ObservableObject {
     @Published var checks: [Check] = []
     @Published var running = false
     @Published var checkedAt: Date?
+    @Published var reportCopied = false
 
     /// The diagnosis runs as soon as the app opens: no button to press first.
     func refresh() {

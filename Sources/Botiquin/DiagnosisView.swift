@@ -5,10 +5,21 @@ struct DiagnosisView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            VStack(alignment: .leading, spacing: 5) {
-                Text(L("Diagnosis")).font(.system(size: 26, weight: .heavy))
-                Text(Date().formatted(.dateTime.weekday(.wide).day().month(.wide)).capitalized)
-                    .foregroundColor(Palette.sub)
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(L("Diagnosis")).font(.system(size: 26, weight: .heavy))
+                    Text(Date().formatted(.dateTime.weekday(.wide).day().month(.wide)).capitalized)
+                        .foregroundColor(Palette.sub)
+                }
+                Spacer()
+                if !model.checks.isEmpty {
+                    PillButton(title: model.reportCopied ? L("Copied") : L("Copy report"), color: Palette.selected) {
+                        Report.copy(model.checks)
+                        model.reportCopied = true
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { model.reportCopied = false }
+                    }
+                    .frame(width: 170)
+                }
             }
             if model.checks.isEmpty {
                 HStack(spacing: 10) { ProgressView().controlSize(.small); Text(L("Checking your Mac…")) }
