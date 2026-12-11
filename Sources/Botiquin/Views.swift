@@ -13,6 +13,7 @@ struct RootView: View {
                     case .diagnosis: DiagnosisView(model: model)
                     case .disks: DisksView()
                     case .space: SpaceView()
+                    case .firstAid: FirstAidView()
                     default: ComingSoon(section: model.section)
                     }
                 }
