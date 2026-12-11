@@ -1,0 +1,352 @@
+import SwiftUI
+import AppKit
+
+// MARK: - What the Free-up-space page measures. It only measures: nothing is deleted or moved.
+
+struct SpaceItem: Identifiable {
+    let id: String
+    let title: String
+    let symbol: String
+    let color: Color
+    let what: String          // "What is it"
+    let will: String          // "What it will do"
+    var size: Int64 = 0
+    var detail: String = ""   // e.g. "12 items" or "Needs Full Disk Access"
+    var needsAccess = false
+    var missing = false       // the folder does not exist on this Mac
+    var reveal: [URL] = []    // what "Show in Finder" opens
+    var countsAsRecoverable = true
+}
+
+struct BigFile: Identifiable {
+    var id: String { url.path }
+    let url: URL
+    let size: Int64
+    let date: Date?
+}
+
+enum SpaceScanner {
+    static let home = FileManager.default.homeDirectoryForCurrentUser
+    private static let keys: [URLResourceKey] = [.totalFileAllocatedSizeKey, .fileAllocatedSizeKey, .isRegularFileKey,
+                                                 .contentModificationDateKey]
+
+    /// Size on disk of a folder. `denied` is true when macOS refused to let us look inside.
+    static func folderSize(_ url: URL) -> (size: Int64, denied: Bool, exists: Bool) {
+        var isDir: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir) else { return (0, false, false) }
+        if !isDir.boolValue {
+            let v = try? url.resourceValues(forKeys: Set(keys))
+            return (Int64(v?.totalFileAllocatedSize ?? v?.fileAllocatedSize ?? 0), false, true)
+        }
+        do { _ = try FileManager.default.contentsOfDirectory(atPath: url.path) } catch {
+            return (0, isPermission(error), true)
+        }
+        var total: Int64 = 0
+        let e = FileManager.default.enumerator(at: url, includingPropertiesForKeys: keys, options: [],
+                                               errorHandler: { _, _ in true })
+        while let f = e?.nextObject() as? URL {
+            guard let v = try? f.resourceValues(forKeys: Set(keys)), v.isRegularFile == true else { continue }
+            total += Int64(v.totalFileAllocatedSize ?? v.fileAllocatedSize ?? 0)
+        }
+        return (total, false, true)
+    }
+
+    static func isPermission(_ error: Error) -> Bool {
+        let e = error as NSError
+        if e.domain == NSCocoaErrorDomain && (e.code == NSFileReadNoPermissionError) { return true }
+        if let u = e.userInfo[NSUnderlyingErrorKey] as? NSError, u.domain == NSPOSIXErrorDomain,
+           u.code == Int(EPERM) || u.code == Int(EACCES) { return true }
+        return false
+    }
+
+    static func folderItem(_ id: String, _ title: String, _ symbol: String, _ color: Color,
+                           what: String, will: String, paths: [URL]) -> SpaceItem {
+        var item = SpaceItem(id: id, title: title, symbol: symbol, color: color, what: what, will: will)
+        var anyExists = false
+        for p in paths {
+            let r = folderSize(p)
+            item.size += r.size
+            if r.denied { item.needsAccess = true }
+            if r.exists { anyExists = true; item.reveal.append(p) }
+        }
+        item.missing = !anyExists
+        return item
+    }
+
+    static func oldDownloads() -> SpaceItem {
+        let dir = home.appendingPathComponent("Downloads")
+        var item = SpaceItem(id: "downloads", title: L("Old downloads"), symbol: "arrow.down.circle", color: Palette.blue,
+                             what: L("Files in Downloads that arrived more than 90 days ago. Installers and things you already used often stay there."),
+                             will: L("It will move the ones you choose to the Trash. You pick them one by one."))
+        item.reveal = [dir]
+        let k: [URLResourceKey] = [.addedToDirectoryDateKey, .contentModificationDateKey]
+        let list: [URL]
+        do {
+            list = try FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: k, options: [.skipsHiddenFiles])
+        } catch {
+            item.needsAccess = isPermission(error)
+            item.missing = !item.needsAccess
+            return item
+        }
+        let cutoff = Date().addingTimeInterval(-90 * 86_400)
+        var n = 0
+        for u in list {
+            let v = try? u.resourceValues(forKeys: Set(k))
+            guard let d = v?.addedToDirectoryDate ?? v?.contentModificationDate, d < cutoff else { continue }
+            item.size += folderSize(u).size
+            n += 1
+        }
+        item.detail = n == 1 ? L("1 item") : L("%d items", n)
+        return item
+    }
+
+    static func snapshots() -> SpaceItem {
+        var item = SpaceItem(id: "snapshots", title: L("Time Machine local snapshots"), symbol: "clock.arrow.circlepath",
+                             color: Palette.green,
+                             what: L("Copies of your disk that Time Machine keeps on the Mac itself between backups."),
+                             will: L("Nothing: macOS deletes them on its own when it needs room. Botiquín only tells you they are there."))
+        item.countsAsRecoverable = false
+        let out = run("/usr/bin/tmutil", ["listlocalsnapshots", "/"]) ?? ""
+        let n = out.split(separator: "\n").filter { $0.contains("com.apple") }.count
+        item.missing = n == 0
+        item.detail = n == 1 ? L("1 snapshot · macOS doesn't say its size") : L("%d snapshots · macOS doesn't say their size", n)
+        return item
+    }
+
+    /// Files of 1 GB or more in the home folder (Library left out), biggest first.
+    static func bigFiles(limit: Int = 20) -> (files: [BigFile], denied: Bool) {
+        let skip: Set<String> = ["Library", ".Trash"]
+        var found: [BigFile] = []
+        var denied = false
+        let top = (try? FileManager.default.contentsOfDirectory(at: home, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])) ?? []
+        for dir in top where !skip.contains(dir.lastPathComponent) {
+            let e = FileManager.default.enumerator(at: dir, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles],
+                                                   errorHandler: { _, err in
+                                                       if isPermission(err) { denied = true }
+                                                       return true
+                                                   })
+            if e == nil { continue }
+            if let v = try? dir.resourceValues(forKeys: Set(keys)), v.isRegularFile == true {
+                let s = Int64(v.totalFileAllocatedSize ?? v.fileAllocatedSize ?? 0)
+                if s >= 1_000_000_000 { found.append(BigFile(url: dir, size: s, date: v.contentModificationDate)) }
+                continue
+            }
+            while let f = e?.nextObject() as? URL {
+                guard let v = try? f.resourceValues(forKeys: Set(keys)), v.isRegularFile == true else { continue }
+                let s = Int64(v.totalFileAllocatedSize ?? v.fileAllocatedSize ?? 0)
+                if s >= 1_000_000_000 { found.append(BigFile(url: f, size: s, date: v.contentModificationDate)) }
+            }
+        }
+        return (Array(found.sorted { $0.size > $1.size }.prefix(limit)), denied)
+    }
+
+    static func categories() -> [SpaceItem] {
+        let lib = home.appendingPathComponent("Library")
+        var list: [SpaceItem] = [
+            folderItem("trash", L("Trash"), "trash", Palette.gray,
+                       what: L("Files you already threw away. They still take up room until the Trash is emptied."),
+                       will: L("It will empty the Trash, after asking you."),
+                       paths: [home.appendingPathComponent(".Trash")]),
+            oldDownloads(),
+            folderItem("caches", L("App caches"), "shippingbox", Palette.purple,
+                       what: L("Temporary copies apps keep to go faster. Apps make them again when they need them."),
+                       will: L("It will move them to the Trash. Some apps may be a bit slower the first time."),
+                       paths: [lib.appendingPathComponent("Caches")]),
+            folderItem("logs", L("Logs"), "doc.text", Palette.teal,
+                       what: L("Notes apps write about what they do. Useful only when something fails."),
+                       will: L("It will move them to the Trash."),
+                       paths: [lib.appendingPathComponent("Logs")]),
+            folderItem("mobile", L("iPhone and iPad backups"), "iphone", Palette.indigo,
+                       what: L("Copies of your iPhone or iPad made on this Mac. If you use iCloud backup you may not need them."),
+                       will: L("It will move the ones you choose to the Trash. You pick them one by one."),
+                       paths: [lib.appendingPathComponent("Application Support/MobileSync/Backup")]),
+            folderItem("xcode", L("Xcode leftovers"), "hammer", Palette.orange,
+                       what: L("Build files, archives and simulators from Xcode, Apple's tool for making apps."),
+                       will: L("It will move build files to the Trash. Archives and simulators only if you choose them."),
+                       paths: [lib.appendingPathComponent("Developer/Xcode/DerivedData"),
+                               lib.appendingPathComponent("Developer/Xcode/Archives"),
+                               lib.appendingPathComponent("Developer/CoreSimulator/Devices")]),
+            snapshots(),
+        ]
+        for i in list.indices where list[i].id != "downloads" && list[i].id != "snapshots" && list[i].detail.isEmpty {
+            list[i].detail = list[i].needsAccess ? "" : (list[i].missing ? L("Not on this Mac") : "")
+        }
+        return list
+    }
+}
+
+@MainActor
+final class SpaceModel: ObservableObject {
+    @Published var items: [SpaceItem] = []
+    @Published var bigFiles: [BigFile] = []
+    @Published var bigDenied = false
+    @Published var scanningBig = false
+    @Published var loading = false
+    @Published var open: Set<String> = []     // rows showing "What is it / What it will do"
+
+    var recoverable: Int64 { items.filter { $0.countsAsRecoverable }.reduce(0) { $0 + $1.size } }
+
+    func refresh() {
+        guard !loading else { return }
+        loading = true
+        scanningBig = true
+        Task.detached(priority: .userInitiated) {
+            let c = SpaceScanner.categories()
+            await MainActor.run { self.items = c; self.loading = false }
+            let b = SpaceScanner.bigFiles()
+            await MainActor.run { self.bigFiles = b.files; self.bigDenied = b.denied; self.scanningBig = false }
+        }
+    }
+
+    func toggle(_ id: String) { if open.contains(id) { open.remove(id) } else { open.insert(id) } }
+}
+
+// MARK: - Page
+
+struct SpaceView: View {
+    @StateObject private var model = SpaceModel()
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(L("Free up space")).font(.system(size: 26, weight: .heavy))
+                    Text(subtitle).font(.system(size: 13)).foregroundColor(Palette.sub)
+                }
+                Spacer()
+                PillButton(title: L("Check again")) { model.refresh() }
+                    .frame(width: 170).disabled(model.loading)
+            }
+            Text(L("Botiquín only measures for now. Nothing is deleted or moved."))
+                .font(.system(size: 12)).foregroundColor(Palette.sub)
+
+            ForEach(model.items) { item in SpaceRow(item: item, model: model) }
+
+            Text(L("Big files in your folder")).font(.system(size: 15, weight: .bold)).padding(.top, 6)
+            Card {
+                VStack(alignment: .leading, spacing: 10) {
+                    if model.scanningBig {
+                        HStack(spacing: 8) { ProgressView().controlSize(.small); Text(L("Looking for files of 1 GB or more…")) }
+                            .font(.system(size: 12)).foregroundColor(Palette.sub)
+                    } else if model.bigFiles.isEmpty {
+                        Text(L("No files of 1 GB or more outside Library.")).font(.system(size: 12)).foregroundColor(Palette.sub)
+                    }
+                    ForEach(model.bigFiles) { BigFileLine(file: $0) }
+                    if model.bigDenied {
+                        Text(L("Some folders could not be read. Give Botiquín Full Disk Access to see everything."))
+                            .font(.system(size: 12)).foregroundColor(Palette.pillText(.warn))
+                    }
+                    Text(L("These are your own files: Botiquín will never suggest deleting them, only show where they are."))
+                        .font(.system(size: 12)).foregroundColor(Palette.sub)
+                }
+            }
+        }
+        .onAppear { model.refresh() }
+    }
+
+    private var subtitle: String {
+        if model.loading { return L("Measuring…") }
+        let v = try? URL(fileURLWithPath: "/").resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+        let free = v?.volumeAvailableCapacityForImportantUsage ?? 0
+        return L("Free now: %@ · Could be recovered: about %@", bytesText(free), bytesText(model.recoverable))
+    }
+}
+
+struct SpaceRow: View {
+    let item: SpaceItem
+    @ObservedObject var model: SpaceModel
+
+    var body: some View {
+        Card {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 12) {
+                    IconTile(symbol: item.symbol, color: item.missing ? Palette.gray : item.color, size: 34)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(item.title).font(.system(size: 14, weight: .bold))
+                        Text(subtitle).font(.system(size: 12))
+                            .foregroundColor(item.needsAccess ? Palette.pillText(.warn) : Palette.sub)
+                    }
+                    Spacer()
+                    if !item.missing && !item.needsAccess && item.countsAsRecoverable {
+                        Text(bytesText(item.size)).font(.system(size: 15, weight: .heavy)).monospacedDigit()
+                    }
+                    SmallButton(symbol: "info.circle", title: nil) { model.toggle(item.id) }
+                        .accessibilityLabel(L("What is it"))
+                    if !item.reveal.isEmpty {
+                        SmallButton(symbol: "folder", title: L("Show in Finder")) {
+                            NSWorkspace.shared.activateFileViewerSelecting(item.reveal)
+                        }
+                    }
+                    if item.countsAsRecoverable && !item.missing {
+                        SmallButton(symbol: "trash", title: L("Soon (will go to the Trash)"), enabled: false) {}
+                    }
+                }
+                if model.open.contains(item.id) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        (Text(L("What is it: ")).bold() + Text(item.what))
+                        (Text(L("What it will do: ")).bold() + Text(item.will))
+                    }
+                    .font(.system(size: 12)).foregroundColor(Color(hex: 0xC7CAD3))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.leading, 46)
+                }
+            }
+        }
+    }
+
+    private var subtitle: String {
+        if item.needsAccess { return L("Botiquín needs Full Disk Access to look here.") }
+        if item.missing && item.id != "snapshots" { return L("Not on this Mac") }
+        if item.missing { return L("None right now") }
+        if item.countsAsRecoverable && item.size == 0 { return L("Nothing to recover") }
+        return item.detail
+    }
+}
+
+struct BigFileLine: View {
+    let file: BigFile
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "doc").foregroundColor(Palette.sub)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(file.url.lastPathComponent).font(.system(size: 13, weight: .semibold)).lineLimit(1)
+                Text(shortPath).font(.system(size: 11)).foregroundColor(Palette.sub).lineLimit(1).truncationMode(.middle)
+            }
+            Spacer()
+            if let d = file.date {
+                Text(d.formatted(date: .abbreviated, time: .omitted)).font(.system(size: 12)).foregroundColor(Palette.sub)
+            }
+            Text(bytesText(file.size)).font(.system(size: 13, weight: .bold)).monospacedDigit().frame(width: 80, alignment: .trailing)
+            SmallButton(symbol: "folder", title: nil) { NSWorkspace.shared.activateFileViewerSelecting([file.url]) }
+                .accessibilityLabel(L("Show in Finder"))
+        }
+    }
+
+    private var shortPath: String {
+        let p = file.url.deletingLastPathComponent().path
+        let h = SpaceScanner.home.path
+        return p.hasPrefix(h) ? "~" + p.dropFirst(h.count) : p
+    }
+}
+
+struct SmallButton: View {
+    let symbol: String
+    let title: String?
+    var enabled = true
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 5) {
+                Image(systemName: symbol)
+                if let t = title { Text(t).lineLimit(1) }
+            }
+            .font(.system(size: 11.5, weight: .semibold))
+            .foregroundColor(enabled ? Palette.text : Palette.sub.opacity(0.6))
+            .padding(.horizontal, title == nil ? 8 : 10).frame(height: 26)
+            .background(Capsule().fill(Palette.selected.opacity(enabled ? 1 : 0.5)))
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+    }
+}

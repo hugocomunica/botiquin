@@ -12,6 +12,7 @@ struct RootView: View {
                     switch model.section {
                     case .diagnosis: DiagnosisView(model: model)
                     case .disks: DisksView()
+                    case .space: SpaceView()
                     default: ComingSoon(section: model.section)
                     }
                 }
