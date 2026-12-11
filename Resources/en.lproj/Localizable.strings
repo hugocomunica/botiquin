@@ -18,3 +18,13 @@
 "%@ used · %@ free of %@" = "%@ used · %@ free of %@";
 "Could not read the size." = "Could not read the size.";
 "RAID set" = "RAID set";
+"Not connected now. Last seen on %@." = "Not connected now. Last seen on %@.";
+"If it should be here, check the cable or the enclosure." = "If it should be here, check the cable or the enclosure.";
+"It has got worse since %@." = "It has got worse since %@.";
+"macOS lists it but can't read it. Check the cable or the enclosure." = "macOS lists it but can't read it. Check the cable or the enclosure.";
+"Life left %d %%" = "Life left %d %%";
+"%d °C" = "%d °C";
+"%@ hours on" = "%@ hours on";
+"%@ written" = "%@ written";
+"No media errors" = "No media errors";
+"%@ media errors" = "%@ media errors";

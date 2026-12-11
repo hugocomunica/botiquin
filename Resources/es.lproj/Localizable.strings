@@ -91,3 +91,13 @@
 "%@ used · %@ free of %@" = "%@ usados · %@ libres de %@";
 "Could not read the size." = "No se pudo leer el tamaño.";
 "RAID set" = "Conjunto RAID";
+"Not connected now. Last seen on %@." = "No está conectado ahora. Visto por última vez el %@.";
+"If it should be here, check the cable or the enclosure." = "Si debería estar, revisa el cable o la caja.";
+"It has got worse since %@." = "Ha empeorado desde el %@.";
+"macOS lists it but can't read it. Check the cable or the enclosure." = "macOS lo ve pero no puede leerlo. Revisa el cable o la caja.";
+"Life left %d %%" = "Vida restante %d %%";
+"%d °C" = "%d °C";
+"%@ hours on" = "%@ horas encendido";
+"%@ written" = "%@ escritos";
+"No media errors" = "Sin errores de medios";
+"%@ media errors" = "%@ errores de medios";
