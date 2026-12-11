@@ -243,3 +243,15 @@
 "When to use it: " = "Cuándo usarla: ";
 "Open Disk Utility" = "Abrir Utilidad de Discos";
 "Apple Support" = "Soporte de Apple";
+
+"Apps that crash" = "Apps que se cuelgan";
+"Last %d days" = "Últimos %d días";
+"Show reports" = "Ver informes";
+"macOS keeps a report each time an app quits unexpectedly or stops responding. If the same app appears many times, update it or install it again." = "macOS guarda un informe cada vez que una app se cierra sola o deja de responder. Si la misma app sale muchas veces, actualízala o vuelve a instalarla.";
+"No app has crashed in the last %d days." = "Ninguna app se ha colgado en los últimos %d días.";
+"Last: %@" = "Última: %@";
+"Reading reports…" = "Leyendo informes…";
+"closed once" = "se cerró 1 vez";
+"closed %d times" = "se cerró %d veces";
+"froze once" = "se colgó 1 vez";
+"froze %d times" = "se colgó %d veces";

@@ -170,3 +170,15 @@
 "When to use it: " = "When to use it: ";
 "Open Disk Utility" = "Open Disk Utility";
 "Apple Support" = "Apple Support";
+
+"Apps that crash" = "Apps that crash";
+"Last %d days" = "Last %d days";
+"Show reports" = "Show reports";
+"macOS keeps a report each time an app quits unexpectedly or stops responding. If the same app appears many times, update it or install it again." = "macOS keeps a report each time an app quits unexpectedly or stops responding. If the same app appears many times, update it or install it again.";
+"No app has crashed in the last %d days." = "No app has crashed in the last %d days.";
+"Last: %@" = "Last: %@";
+"Reading reports…" = "Reading reports…";
+"closed once" = "closed once";
+"closed %d times" = "closed %d times";
+"froze once" = "froze once";
+"froze %d times" = "froze %d times";

@@ -28,6 +28,7 @@ struct DiagnosisView: View {
                 topRow
                 middleRow
                 if !model.problems.isEmpty { toDo }
+                CrashCard(groups: model.crashes)
             }
         }
     }

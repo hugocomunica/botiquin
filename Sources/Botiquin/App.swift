@@ -55,6 +55,7 @@ final class Model: ObservableObject {
     @Published var running = false
     @Published var checkedAt: Date?
     @Published var reportCopied = false
+    @Published var crashes: [CrashGroup]?
 
     /// The diagnosis runs as soon as the app opens: no button to press first.
     func refresh() {
@@ -62,8 +63,10 @@ final class Model: ObservableObject {
         running = true
         Task.detached(priority: .userInitiated) {
             let result = Diagnosis.runAll()
+            let crashes = CrashReader.read()
             await MainActor.run {
                 self.checks = result
+                self.crashes = crashes
                 self.checkedAt = Date()
                 self.running = false
             }
