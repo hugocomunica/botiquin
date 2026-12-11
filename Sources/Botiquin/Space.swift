@@ -150,12 +150,12 @@ enum SpaceScanner {
             oldDownloads(),
             folderItem("caches", L("App caches"), "shippingbox", Palette.purple,
                        what: L("Temporary copies apps keep to go faster. Apps make them again when they need them."),
-                       will: L("It will move them to the Trash. Some apps may be a bit slower the first time."),
-                       paths: [lib.appendingPathComponent("Caches")]),
+                       will: L("You choose which ones and they go to the Trash, after asking you. Open apps are left unticked. Some apps may be a bit slower the first time."),
+                       paths: [Cleaner.root("caches")]),
             folderItem("logs", L("Logs"), "doc.text", Palette.teal,
                        what: L("Notes apps write about what they do. Useful only when something fails."),
-                       will: L("It will move them to the Trash."),
-                       paths: [lib.appendingPathComponent("Logs")]),
+                       will: L("You choose which ones and they go to the Trash, after asking you."),
+                       paths: [Cleaner.root("logs")]),
             folderItem("mobile", L("iPhone and iPad backups"), "iphone", Palette.indigo,
                        what: L("Copies of your iPhone or iPad made on this Mac. If you use iCloud backup you may not need them."),
                        will: L("It will move the ones you choose to the Trash. You pick them one by one."),
@@ -199,6 +199,46 @@ final class SpaceModel: ObservableObject {
     }
 
     func toggle(_ id: String) { if open.contains(id) { open.remove(id) } else { open.insert(id) } }
+
+    // MARK: Cleaning caches and logs (only when the user presses the button)
+
+    @Published var cleanOpen: String? = nil            // "caches" or "logs" while its list is shown
+    @Published var cleanEntries: [CleanEntry] = []
+    @Published var cleanChecked: Set<String> = []
+    @Published var cleanLoading = false
+    @Published var cleanResult: [String: (moved: Int64, count: Int, skipped: [Skipped])] = [:]
+
+    func showClean(_ kind: String) {
+        if cleanOpen == kind { cleanOpen = nil; return }
+        cleanOpen = kind
+        cleanEntries = []
+        cleanLoading = true
+        Task.detached(priority: .userInitiated) {
+            let list = Cleaner.entries(kind)
+            await MainActor.run {
+                self.cleanEntries = list
+                self.cleanChecked = Set(list.filter { !$0.protected && $0.appRunning == nil && $0.size > 0 }.map(\.id))
+                self.cleanLoading = false
+            }
+        }
+    }
+
+    var cleanSelection: [CleanEntry] { cleanEntries.filter { cleanChecked.contains($0.id) && !$0.protected } }
+
+    func checkToggle(_ id: String) {
+        if cleanChecked.contains(id) { cleanChecked.remove(id) } else { cleanChecked.insert(id) }
+    }
+
+    func runClean() {
+        guard let kind = cleanOpen else { return }
+        let sel = cleanSelection
+        guard !sel.isEmpty, Cleaner.confirm(total: sel.reduce(0) { $0 + $1.size }, count: sel.count) else { return }
+        let r = Cleaner.trash(sel, kind: kind)
+        cleanResult[kind] = r
+        cleanOpen = nil
+        loading = false
+        refresh()
+    }
 }
 
 // MARK: - Page
@@ -217,7 +257,7 @@ struct SpaceView: View {
                 PillButton(title: L("Check again")) { model.refresh() }
                     .frame(width: 170).disabled(model.loading)
             }
-            Text(L("Botiquín only measures for now. Nothing is deleted or moved."))
+            Text(L("Nothing is deleted: what you choose to clean goes to the Trash, and you can take it back out."))
                 .font(.system(size: 12)).foregroundColor(Palette.sub)
 
             ForEach(model.items) { item in SpaceRow(item: item, model: model) }
@@ -277,10 +317,16 @@ struct SpaceRow: View {
                             NSWorkspace.shared.activateFileViewerSelecting(item.reveal)
                         }
                     }
-                    if item.countsAsRecoverable && !item.missing {
+                    if (item.id == "caches" || item.id == "logs") && !item.missing && !item.needsAccess {
+                        SmallButton(symbol: "checklist", title: model.cleanOpen == item.id ? L("Close") : L("Choose and clean")) {
+                            model.showClean(item.id)
+                        }
+                    } else if item.countsAsRecoverable && !item.missing {
                         SmallButton(symbol: "trash", title: L("Soon (will go to the Trash)"), enabled: false) {}
                     }
                 }
+                if let r = model.cleanResult[item.id] { CleanResultView(result: r) }
+                if model.cleanOpen == item.id { CleanList(model: model) }
                 if model.open.contains(item.id) {
                     VStack(alignment: .leading, spacing: 6) {
                         (Text(L("What is it: ")).bold() + Text(item.what))
@@ -348,5 +394,73 @@ struct SmallButton: View {
         }
         .buttonStyle(.plain)
         .disabled(!enabled)
+    }
+}
+
+struct CleanList: View {
+    @ObservedObject var model: SpaceModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Rectangle().fill(Palette.line).frame(height: 1)
+            if model.cleanLoading {
+                HStack(spacing: 8) { ProgressView().controlSize(.small); Text(L("Measuring…")) }
+                    .font(.system(size: 12)).foregroundColor(Palette.sub)
+            }
+            ForEach(model.cleanEntries) { e in
+                HStack(spacing: 10) {
+                    Button { model.checkToggle(e.id) } label: {
+                        Image(systemName: model.cleanChecked.contains(e.id) && !e.protected ? "checkmark.square.fill" : "square")
+                            .font(.system(size: 15))
+                            .foregroundColor(e.protected ? Palette.sub.opacity(0.4) : Palette.blue)
+                    }
+                    .buttonStyle(.plain).disabled(e.protected)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(e.url.lastPathComponent).font(.system(size: 12.5, weight: .semibold)).lineLimit(1)
+                        if e.protected {
+                            Text(L("Belongs to macOS: left alone.")).font(.system(size: 11)).foregroundColor(Palette.sub)
+                        } else if let app = e.appRunning {
+                            Text(L("%@ is open: close the app first.", app)).font(.system(size: 11))
+                                .foregroundColor(Palette.pillText(.warn))
+                        }
+                    }
+                    Spacer()
+                    Text(bytesText(e.size)).font(.system(size: 12)).foregroundColor(Palette.sub).monospacedDigit()
+                }
+            }
+            if !model.cleanLoading {
+                HStack {
+                    let sel = model.cleanSelection
+                    Text(L("%d chosen · %@", sel.count, bytesText(sel.reduce(0) { $0 + $1.size })))
+                        .font(.system(size: 12, weight: .semibold))
+                    Spacer()
+                    PillButton(title: L("Move to Trash"), color: Palette.red) { model.runClean() }
+                        .frame(width: 190).disabled(sel.isEmpty)
+                }
+                .padding(.top, 6)
+            }
+        }
+        .padding(.leading, 46)
+    }
+}
+
+struct CleanResultView: View {
+    let result: (moved: Int64, count: Int, skipped: [Skipped])
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(L("Moved to the Trash: %@. Empty the Trash to free the space.", bytesText(result.moved)))
+                    .font(.system(size: 12.5, weight: .semibold)).foregroundColor(Palette.pillText(.ok))
+                Spacer()
+                SmallButton(symbol: "trash", title: L("Open the Trash")) { Cleaner.openTrash() }
+            }
+            ForEach(result.skipped) { s in
+                Text(L("Skipped %@: %@", s.name, s.reason)).font(.system(size: 11.5)).foregroundColor(Palette.sub)
+            }
+        }
+        .padding(10)
+        .background(RoundedRectangle(cornerRadius: 10).fill(Palette.pillBackground(.ok).opacity(0.5)))
+        .padding(.leading, 46)
     }
 }

@@ -144,3 +144,25 @@
 "Botiquín needs Full Disk Access to look here." = "Botiquín necesita Acceso total al disco para mirar aquí.";
 "None right now" = "Ninguna ahora";
 "Nothing to recover" = "Nada que recuperar";
+"You choose which ones and they go to the Trash, after asking you. Open apps are left unticked. Some apps may be a bit slower the first time." = "Eliges cuáles y van a la Papelera, después de preguntarte. Las de apps abiertas salen sin marcar. Alguna app puede ir algo más lenta la primera vez.";
+"You choose which ones and they go to the Trash, after asking you." = "Eliges cuáles y van a la Papelera, después de preguntarte.";
+"Close" = "Cerrar";
+"Choose and clean" = "Elegir y limpiar";
+"Belongs to macOS: left alone." = "Es de macOS: no se toca.";
+"%@ is open: close the app first." = "%@ está abierta: ciérrala primero.";
+"%d chosen · %@" = "%d elegidas · %@";
+"Move to Trash" = "Mover a la Papelera";
+"Cancel" = "Cancelar";
+"Moved to the Trash: %@. Empty the Trash to free the space." = "Movido a la Papelera: %@. Vacía la Papelera para liberar el espacio.";
+"Open the Trash" = "Abrir la Papelera";
+"Skipped %@: %@" = "Saltado %@: %@";
+"outside the allowed folder" = "está fuera de la carpeta permitida";
+"it is a link" = "es un enlace";
+"belongs to macOS" = "es de macOS";
+"macOS didn't allow it" = "macOS no lo permitió";
+"Move %d folders to the Trash?" = "¿Mover %d carpetas a la Papelera?";
+"%@ in total. Nothing is deleted yet: you can take them back out of the Trash." = "%@ en total. Todavía no se borra nada: puedes sacarlas de la Papelera.";
+
+"Move 1 folder to the Trash?" = "¿Mover 1 carpeta a la Papelera?";
+
+"Nothing is deleted: what you choose to clean goes to the Trash, and you can take it back out." = "No se borra nada: lo que elijas limpiar va a la Papelera y puedes sacarlo de ahí.";

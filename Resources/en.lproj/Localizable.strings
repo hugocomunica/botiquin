@@ -71,3 +71,25 @@
 "Botiquín needs Full Disk Access to look here." = "Botiquín needs Full Disk Access to look here.";
 "None right now" = "None right now";
 "Nothing to recover" = "Nothing to recover";
+"You choose which ones and they go to the Trash, after asking you. Open apps are left unticked. Some apps may be a bit slower the first time." = "You choose which ones and they go to the Trash, after asking you. Open apps are left unticked. Some apps may be a bit slower the first time.";
+"You choose which ones and they go to the Trash, after asking you." = "You choose which ones and they go to the Trash, after asking you.";
+"Close" = "Close";
+"Choose and clean" = "Choose and clean";
+"Belongs to macOS: left alone." = "Belongs to macOS: left alone.";
+"%@ is open: close the app first." = "%@ is open: close the app first.";
+"%d chosen · %@" = "%d chosen · %@";
+"Move to Trash" = "Move to Trash";
+"Cancel" = "Cancel";
+"Moved to the Trash: %@. Empty the Trash to free the space." = "Moved to the Trash: %@. Empty the Trash to free the space.";
+"Open the Trash" = "Open the Trash";
+"Skipped %@: %@" = "Skipped %@: %@";
+"outside the allowed folder" = "outside the allowed folder";
+"it is a link" = "it is a link";
+"belongs to macOS" = "belongs to macOS";
+"macOS didn't allow it" = "macOS didn't allow it";
+"Move %d folders to the Trash?" = "Move %d folders to the Trash?";
+"%@ in total. Nothing is deleted yet: you can take them back out of the Trash." = "%@ in total. Nothing is deleted yet: you can take them back out of the Trash.";
+
+"Move 1 folder to the Trash?" = "Move 1 folder to the Trash?";
+
+"Nothing is deleted: what you choose to clean goes to the Trash, and you can take it back out." = "Nothing is deleted: what you choose to clean goes to the Trash, and you can take it back out.";
