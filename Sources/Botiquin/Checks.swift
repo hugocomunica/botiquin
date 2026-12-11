@@ -143,24 +143,37 @@ enum Diagnosis {
 
     // MARK: Security
 
+    /// Reads one on/off setting. nil when the tool says nothing we recognise.
+    static func state(_ path: String, _ args: [String], on: [String], off: [String]) -> Bool? {
+        guard let out = run(path, args, mergeErrors: true)?.lowercased(), !out.isEmpty else { return nil }
+        if off.contains(where: out.contains) { return false }
+        if on.contains(where: out.contains) { return true }
+        return nil
+    }
+
     static func security() -> Check {
-        let fileVault = run("/usr/bin/fdesetup", ["status"])?.contains("FileVault is On") ?? false
-        let firewallOut = run("/usr/libexec/ApplicationFirewall/socketfilterfw", ["--getglobalstate"]) ?? ""
-        let firewall = firewallOut.contains("enabled") || firewallOut.contains("State = 1")
-        let gatekeeper = run("/usr/sbin/spctl", ["--status"])?.contains("assessments enabled") ?? false
-        let sip = run("/usr/bin/csrutil", ["status"])?.contains("enabled") ?? false
-        var missing: [String] = []
-        if !fileVault { missing.append(L("disk encryption")) }
-        if !firewall { missing.append(L("firewall")) }
-        if !gatekeeper { missing.append(L("app checking (Gatekeeper)")) }
-        if !sip { missing.append(L("system protection (SIP)")) }
+        let fileVault = state("/usr/bin/fdesetup", ["status"], on: ["filevault is on"], off: ["filevault is off"])
+        let firewall = state("/usr/libexec/ApplicationFirewall/socketfilterfw", ["--getglobalstate"],
+                             on: ["is enabled", "state = 1", "state = 2"], off: ["is disabled", "state = 0"])
+        let gatekeeper = state("/usr/sbin/spctl", ["--status"], on: ["assessments enabled"], off: ["assessments disabled"])
+        let sip = state("/usr/bin/csrutil", ["status"], on: ["status: enabled"], off: ["status: disabled"])
+        let items: [(Bool?, String)] = [
+            (fileVault, L("disk encryption")), (firewall, L("firewall")),
+            (gatekeeper, L("app checking (Gatekeeper)")), (sip, L("system protection (SIP)")),
+        ]
+        let missing = items.filter { $0.0 == false }.map { $0.1 }
+        let unknown = items.filter { $0.0 == nil }.map { $0.1 }
         let version = xprotectVersion().map { L("Apple's malware protection: version %@.", $0) } ?? ""
+        if missing.isEmpty && !unknown.isEmpty {
+            return Check(area: .security, status: .unknown, title: L("Can't tell"),
+                         detail: L("Could not check: %@.", unknown.joined(separator: ", ")))
+        }
         if missing.isEmpty {
             return Check(area: .security, status: .ok, title: L("Protected"),
                          detail: [L("Encryption, firewall and system protection are on."), version].joined(separator: " "))
         }
         // Gatekeeper or SIP off is serious; FileVault or firewall off is advice.
-        let status: Status = (!gatekeeper || !sip) ? .bad : .warn
+        let status: Status = (gatekeeper == false || sip == false) ? .bad : .warn
         return Check(area: .security, status: status, title: L("%d off", missing.count),
                      detail: L("Turned off: %@.", missing.joined(separator: ", ")))
     }
