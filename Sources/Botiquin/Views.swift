@@ -11,6 +11,7 @@ struct RootView: View {
                 Group {
                     switch model.section {
                     case .diagnosis: DiagnosisView(model: model)
+                    case .disks: DisksView()
                     default: ComingSoon(section: model.section)
                     }
                 }
