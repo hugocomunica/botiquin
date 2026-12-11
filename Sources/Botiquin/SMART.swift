@@ -110,6 +110,7 @@ struct DiskHistory: Codable {
     var name: String
     var isInternal: Bool
     var lastSeen: String
+    var solid: Bool? = nil      // SSD or hard disk, when known
     var entries: [HistoryEntry]
 }
 
@@ -138,12 +139,13 @@ enum HistoryStore {
     }
 
     /// Adds today's reading and keeps about a year.
-    static func record(_ key: String, name: String, isInternal: Bool, entry: HistoryEntry,
+    static func record(_ key: String, name: String, isInternal: Bool, solid: Bool? = nil, entry: HistoryEntry,
                        into h: inout [String: DiskHistory]) {
         var item = h[key] ?? DiskHistory(name: name, isInternal: isInternal, lastSeen: entry.day, entries: [])
         item.name = name
         item.isInternal = isInternal
         item.lastSeen = entry.day
+        if let solid { item.solid = solid }
         item.entries.removeAll { $0.day == entry.day }
         item.entries.append(entry)
         item.entries.sort { $0.day < $1.day }

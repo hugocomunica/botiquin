@@ -64,16 +64,18 @@ enum RepairAction: String, CaseIterable, Identifiable {
         case .finder: return L("Closes and opens Finder again. Its open windows close; your files are not touched.")
         case .dock: return L("Closes and opens the Dock again. It comes back in a second, as it was.")
         case .openWith: return L("Asks macOS to register your apps again and tidy that list. Nothing is deleted. It can take a minute.")
-        case .sound: return L("Restarts that part. It needs your password, so it is not offered yet.")
-        case .dns: return L("Clears that memory. It needs your password, so it is not offered yet.")
-        case .spotlight: return L("Builds the index again; it can take hours and the Mac may get warm. It needs your password, so it is not offered yet.")
+        case .sound: return L("Restarts that part; sound stops for a second. macOS will ask for your password.")
+        case .dns: return L("Clears that memory; websites look up their address again. macOS will ask for your password.")
+        case .spotlight: return L("Builds the index again; it can take hours and the Mac may get warm. macOS will ask for your password.")
         }
     }
     var button: String {
         switch self {
         case .finder, .dock: return L("Restart")
         case .openWith: return L("Rebuild")
-        default: return L("Needs password · soon")
+        case .sound: return L("Restart")
+        case .dns: return L("Clear")
+        case .spotlight: return L("Re-index")
         }
     }
     var question: String {
@@ -81,7 +83,9 @@ enum RepairAction: String, CaseIterable, Identifiable {
         case .finder: return L("Restart Finder now?")
         case .dock: return L("Restart the Dock now?")
         case .openWith: return L("Rebuild the “Open With” list now?")
-        default: return ""
+        case .sound: return L("Restart sound now?")
+        case .dns: return L("Clear the DNS cache now?")
+        case .spotlight: return L("Re-index Spotlight now?")
         }
     }
 
@@ -96,9 +100,34 @@ enum RepairAction: String, CaseIterable, Identifiable {
         default: return nil
         }
     }
+
+    /// The command for the ones that need an administrator: macOS asks for the password every time.
+    var adminCommand: String? {
+        switch self {
+        case .sound: return "/usr/bin/killall coreaudiod"
+        case .dns: return "/usr/bin/dscacheutil -flushcache; /usr/bin/killall -HUP mDNSResponder"
+        case .spotlight: return "/usr/bin/mdutil -E /"
+        default: return nil
+        }
+    }
 }
 
+enum RepairOutcome { case done, failed, cancelled }
+
 enum Repairer {
+    /// The password ones go through AppleScript, so macOS itself shows its password window.
+    /// Botiquín never sees or keeps the password. Must run on the main thread.
+    @MainActor
+    static func performAsAdmin(_ a: RepairAction) -> RepairOutcome {
+        guard let cmd = a.adminCommand else { return .failed }
+        if Cleaner.isTest { return .done }   // test mode: nothing is run, only written to the log
+        let source = "do shell script \"\(cmd)\" with administrator privileges"
+        var error: NSDictionary?
+        NSAppleScript(source: source)?.executeAndReturnError(&error)
+        guard let error else { return .done }
+        return (error[NSAppleScript.errorNumber] as? Int) == -128 ? .cancelled : .failed
+    }
+
     /// Runs the command and returns whether it ended well. Never with administrator rights.
     static func perform(_ a: RepairAction) -> Bool {
         guard let (path, args) = a.command, FileManager.default.isExecutableFile(atPath: path) else { return false }
@@ -120,22 +149,32 @@ final class RepairModel: ObservableObject {
     @Published var info: Set<String> = []
     @Published var running: RepairAction?
     @Published var asking: RepairAction?
-    @Published var result: [String: Bool] = [:]
+    @Published var result: [String: RepairOutcome] = [:]
 
     func toggleInfo(_ id: String) { if info.contains(id) { info.remove(id) } else { info.insert(id) } }
 
-    func ask(_ a: RepairAction) { if running == nil && !a.needsPassword { asking = a } }
+    func ask(_ a: RepairAction) { if running == nil { asking = a } }
 
     func start(_ a: RepairAction) {
-        guard asking == a, running == nil, !a.needsPassword else { return }
+        guard asking == a, running == nil else { return }
         asking = nil
         running = a
         result[a.id] = nil
+        if a.needsPassword {
+            // After this click has finished, so the password window is not opened inside the button press.
+            DispatchQueue.main.async {
+                let r = Repairer.performAsAdmin(a)
+                Cleaner.log("repair (admin): \(a.rawValue) → \(r)")
+                self.result[a.id] = r
+                self.running = nil
+            }
+            return
+        }
         Task.detached(priority: .userInitiated) {
             let ok = Repairer.perform(a)
             Cleaner.log("repair: \(a.rawValue) → \(ok ? "ok" : "failed")")
             await MainActor.run {
-                self.result[a.id] = ok
+                self.result[a.id] = ok ? .done : .failed
                 self.running = nil
             }
         }
@@ -149,7 +188,7 @@ struct RepairView: View {
         VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(L("Repair")).font(.system(size: 26, weight: .heavy))
-                Text(L("Quick fixes that need no password. Each one asks you before doing anything."))
+                Text(L("Quick fixes. Each one asks you before doing anything; the ones with a lock also need your password."))
                     .font(.system(size: 13)).foregroundColor(Palette.sub)
             }
             ForEach(RepairAction.allCases) { RepairRow(action: $0, model: model) }
@@ -167,7 +206,7 @@ struct RepairRow: View {
         Card {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 12) {
-                    IconTile(symbol: action.symbol, color: action.needsPassword ? Palette.gray : action.color, size: 34)
+                    IconTile(symbol: action.symbol, color: action.color, size: 34)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(action.title).font(.system(size: 14, weight: .bold))
                         Text(action.subtitle).font(.system(size: 12)).foregroundColor(Palette.sub)
@@ -175,15 +214,15 @@ struct RepairRow: View {
                     Spacer()
                     if model.running == action {
                         ProgressView().controlSize(.small)
-                    } else if let ok = model.result[action.id] {
-                        Text(ok ? L("Done") : L("It did not work"))
+                    } else if let r = model.result[action.id] {
+                        Text(r == .done ? L("Done") : r == .cancelled ? L("Cancelled") : L("It did not work"))
                             .font(.system(size: 12, weight: .semibold))
-                            .foregroundColor(ok ? Palette.pillText(.ok) : Palette.pillText(.bad))
+                            .foregroundColor(r == .done ? Palette.pillText(.ok) : r == .cancelled ? Palette.sub : Palette.pillText(.bad))
                     }
                     SmallButton(symbol: "info.circle", title: nil) { model.toggleInfo(action.id) }
                         .accessibilityLabel(L("What is it"))
                     SmallButton(symbol: action.needsPassword ? "lock" : "wrench.and.screwdriver", title: action.button,
-                                enabled: !action.needsPassword && model.running == nil && model.asking == nil) {
+                                enabled: model.running == nil && model.asking == nil) {
                         model.ask(action)
                     }
                 }

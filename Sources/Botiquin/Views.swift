@@ -15,6 +15,7 @@ struct RootView: View {
                     case .space: SpaceView()
                     case .firstAid: FirstAidView()
                     case .repair: RepairView()
+                    case .maintenance: MaintenanceView()
                     default: ComingSoon(section: model.section)
                     }
                 }

@@ -1,6 +1,6 @@
 import SwiftUI
 
-@main
+
 struct BotiquinApp: App {
     var body: some Scene {
         WindowGroup {

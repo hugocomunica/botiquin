@@ -106,7 +106,7 @@ enum DiskReader {
             let d = disks[i]
             let key = SMARTReader.serial(d.id) ?? "\(d.name)-\(d.size)"
             seen.insert(key)
-            HistoryStore.record(key, name: d.name, isInternal: d.isInternal,
+            HistoryStore.record(key, name: d.name, isInternal: d.isInternal, solid: d.solid,
                                 entry: HistoryEntry(day: today, smart: d.smart, life: d.smartData?.life,
                                                     mediaErrors: d.smartData?.mediaErrors),
                                 into: &history)
