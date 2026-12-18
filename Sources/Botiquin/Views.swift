@@ -73,8 +73,8 @@ struct Sidebar: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 10) {
-                RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Palette.green).frame(width: 30, height: 30)
-                    .overlay(Image(systemName: "plus").font(.system(size: 16, weight: .heavy)).foregroundColor(Color(hex: 0x0C2614)))
+                Image(nsImage: NSApp.applicationIconImage).resizable().interpolation(.high).frame(width: 36, height: 36)
+                    .padding(-3)
                 Text(Brand.name).font(.system(size: 16, weight: .heavy))
                 Text("BETA").font(.system(size: 9.5, weight: .heavy)).tracking(0.6)
                     .foregroundColor(Palette.pillText(.warn))

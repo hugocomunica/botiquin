@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/icon/icon-256.png" width="128" alt=""></p>
+
 # Botiquín
 
 [![Descargas](https://img.shields.io/github/downloads/hugocomunica/botiquin/total?label=descargas&color=30D158)](https://github.com/hugocomunica/botiquin/releases) [![Ko-fi](https://img.shields.io/badge/inv%C3%ADtame%20a%20un%20caf%C3%A9-Ko--fi-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/hugocomunica)

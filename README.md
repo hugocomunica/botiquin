@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/icon/icon-256.png" width="128" alt=""></p>
+
 # Medic for Mac
 
 [![Downloads](https://img.shields.io/github/downloads/hugocomunica/botiquin/total?label=downloads&color=30D158)](https://github.com/hugocomunica/botiquin/releases) [![Ko-fi](https://img.shields.io/badge/buy%20me%20a%20coffee-Ko--fi-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/hugocomunica)

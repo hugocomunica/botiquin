@@ -2,6 +2,7 @@ import subprocess, os
 import os, sys
 S = os.environ.get("SHOTS", "shots")
 D = os.environ.get("OUT", "docs")
+ICON = os.path.abspath(os.environ.get("ICON", "docs/icon/icon-1024.png"))
 B = "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser"
 
 T = {
@@ -34,7 +35,7 @@ body{font-family:-apple-system,'SF Pro Display',sans-serif;-webkit-font-smoothin
 .win img{display:block;width:100%}
 .dots{position:absolute;left:1.6%;top:1.4%;display:flex;gap:.65%;width:100%}
 .dots i{display:block;width:1%;aspect-ratio:1;border-radius:50%}
-.icon{width:84px;height:84px;border-radius:20px;background:linear-gradient(160deg,#3ee06d,#22b14c);display:flex;align-items:center;justify-content:center;box-shadow:0 10px 30px rgba(48,209,88,.35)}
+.icon{width:104px;height:104px;margin:-10px;filter:drop-shadow(0 10px 26px rgba(48,209,88,.30))}
 .icon b{font:900 60px/1 -apple-system;color:#0c2614;margin-top:-6px}
 h1{white-space:nowrap;font-size:72px;font-weight:800;letter-spacing:-1.5px;margin-top:26px}
 h1 span{font-size:34px;font-weight:600;color:#9ba0ad;letter-spacing:0;margin-left:10px}
@@ -59,7 +60,7 @@ def render(name, html, w, h):
 for lang, t in T.items():
     s = t["shots"]
     text = (f'<div style="position:absolute;left:70px;top:150px;width:470px">'
-            f'<div style="display:flex;align-items:center;gap:18px"><div class="icon"><b>+</b></div><i class="beta" style="top:0;margin:0">BETA</i></div>'
+            f'<div style="display:flex;align-items:center;gap:18px"><img class="icon" src="file://{ICON}"><i class="beta" style="top:0;margin:0">BETA</i></div>'
             f'<h1>{t["name"]}<span>{t["tag"]}</span></h1>'
             f'<div class="sub">{t["sub"]}</div><div class="foot">{t["foot"]}</div><div class="foot2">{t["foot2"]}</div></div>')
     # Hero: dark window in front, light window behind
