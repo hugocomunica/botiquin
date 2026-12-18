@@ -26,11 +26,11 @@ Light or dark: Medic follows your Mac.
 
 ## Install
 
-1. Download `Medic.zip` from [Releases](https://github.com/hugocomunica/botiquin/releases) and open it.
-2. Drag **Medic** to your Applications folder.
+1. Download `Medic-0.9-beta.zip` from [Releases](https://github.com/hugocomunica/botiquin/releases) and open it.
+2. Drag **Medic** (the file is called `Botiquin.app`) to your Applications folder.
 3. The app is not signed by Apple yet, so the first time macOS will refuse to open it. To open it anyway:
    - Try to open it once, then go to **System Settings › Privacy & Security**, scroll down and click **Open Anyway**.
-   - Or, in Terminal: `xattr -dr com.apple.quarantine /Applications/Medic.app`
+   - Or, in Terminal: `xattr -dr com.apple.quarantine /Applications/Botiquin.app`
 
 Works on macOS 12 Monterey or later, on Apple silicon and Intel (universal app).
 

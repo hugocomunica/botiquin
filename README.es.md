@@ -26,11 +26,11 @@ Claro u oscuro: sigue a tu Mac.
 
 ## Instalar
 
-1. Descarga `Medic.zip` desde [Releases](https://github.com/hugocomunica/botiquin/releases) y ábrelo.
-2. Arrastra la app a tu carpeta Aplicaciones.
+1. Descarga `Medic-0.9-beta.zip` desde [Releases](https://github.com/hugocomunica/botiquin/releases) y ábrelo.
+2. Arrastra **Botiquín** (el archivo se llama `Botiquin.app`) a tu carpeta Aplicaciones.
 3. La app aún no está firmada por Apple, así que la primera vez macOS no la dejará abrir. Para abrirla igualmente:
    - Intenta abrirla una vez, ve a **Ajustes del Sistema › Privacidad y seguridad**, baja y pulsa **Abrir igualmente**.
-   - O en Terminal: `xattr -dr com.apple.quarantine /Applications/Medic.app`
+   - O en Terminal: `xattr -dr com.apple.quarantine /Applications/Botiquin.app`
 
 Funciona en macOS 12 Monterey o posterior, en Apple silicon e Intel (app universal).
 

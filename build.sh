@@ -20,6 +20,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleDevelopmentRegion</key><string>en</string>
   <key>CFBundleName</key><string>Botiquin</string>
   <key>CFBundleDisplayName</key><string>Botiquín</string>
+  <key>LSHasLocalizedDisplayName</key><true/>
   <key>CFBundleIdentifier</key><string>app.botiquin</string>
   <key>CFBundleExecutable</key><string>Botiquin</string>
   <key>CFBundlePackageType</key><string>APPL</string>
