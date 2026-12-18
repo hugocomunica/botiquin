@@ -6,7 +6,6 @@ struct BotiquinApp: App {
         WindowGroup {
             RootView()
                 .frame(minWidth: 1040, minHeight: 700)
-                .preferredColorScheme(.dark)   // a light version comes later
         }
         .windowStyle(.hiddenTitleBar)
     }

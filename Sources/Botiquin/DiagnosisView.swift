@@ -8,12 +8,12 @@ struct DiagnosisView: View {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 5) {
                     Text(L("Diagnosis")).font(.system(size: 26, weight: .heavy))
-                    Text(Date().formatted(.dateTime.weekday(.wide).day().month(.wide)).capitalized)
+                    Text(Self.today)
                         .foregroundColor(Palette.sub)
                 }
                 Spacer()
                 if !model.checks.isEmpty {
-                    PillButton(title: model.reportCopied ? L("Copied") : L("Copy report"), color: Palette.selected) {
+                    PillButton(title: model.reportCopied ? L("Copied") : L("Copy report"), color: Palette.selected, textColor: Palette.text) {
                         Report.copy(model.checks)
                         model.reportCopied = true
                         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { model.reportCopied = false }
@@ -35,6 +35,12 @@ struct DiagnosisView: View {
         }
     }
 
+    /// "Viernes, 18 de diciembre": only the first letter in capitals.
+    private static var today: String {
+        let t = Date().formatted(.dateTime.weekday(.wide).day().month(.wide))
+        return t.prefix(1).uppercased() + t.dropFirst()
+    }
+
     // MARK: Rings
 
     private var topRow: some View {
@@ -46,7 +52,7 @@ struct DiagnosisView: View {
                         Text(model.running ? L("Checking…") : L("Checked when opened"))
                             .font(.system(size: 12)).foregroundColor(Palette.sub)
                         Text(headline).font(.system(size: 22, weight: .heavy)).fixedSize(horizontal: false, vertical: true)
-                        Text(summary).foregroundColor(Color(hex: 0xC7CAD3)).fixedSize(horizontal: false, vertical: true)
+                        Text(summary).foregroundColor(Palette.body).fixedSize(horizontal: false, vertical: true)
                         PillButton(title: L("Check again")) { model.refresh() }
                             .frame(width: 170).padding(.top, 6).disabled(model.running)
                     }
@@ -137,7 +143,7 @@ struct DiagnosisView: View {
                     Spacer(minLength: 8)
                     // Fixed columns, so the labels and buttons line up from row to row.
                     HStack { StatusPill(status: c.status); Spacer(minLength: 0) }.frame(width: 110)
-                    PillButton(title: action(c.area).0, color: c.status == .bad ? Color(hex: 0xC7342B) : Palette.accent) {
+                    PillButton(title: action(c.area).0, color: c.status == .bad ? Palette.danger : Palette.accent) {
                         if c.area == .startup {
                             model.scrollTo = "startup"
                         } else {

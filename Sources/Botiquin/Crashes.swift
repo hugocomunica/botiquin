@@ -93,7 +93,7 @@ struct CrashCard: View {
             }
             .padding(16)
             Text(L("macOS keeps a report each time an app quits unexpectedly or stops responding. If the same app appears many times, update it or install it again."))
-                .font(.system(size: 12)).foregroundColor(Color(hex: 0xC7CAD3))
+                .font(.system(size: 12)).foregroundColor(Palette.body)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 16).padding(.bottom, 12)
 

@@ -120,7 +120,7 @@ struct MacCrashCard: View {
             }
             .padding(16)
             Text(L("When the whole Mac fails, it restarts on its own and macOS keeps a report. One now and then is not serious; several in a month are worth looking at."))
-                .font(.system(size: 12)).foregroundColor(Color(hex: 0xC7CAD3))
+                .font(.system(size: 12)).foregroundColor(Palette.body)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 16).padding(.bottom, 12)
 

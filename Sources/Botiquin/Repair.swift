@@ -9,6 +9,10 @@ enum RepairAction: String, CaseIterable, Identifiable {
     /// The ones that need an administrator password are shown but not offered yet.
     var needsPassword: Bool { [.sound, .dns, .spotlight].contains(self) }
 
+    /// Beta: the repairs that ask for the administrator password stay hidden until they are tested on real Macs.
+    static let passwordRepairsReady = false
+    static var shown: [RepairAction] { allCases.filter { passwordRepairsReady || !$0.needsPassword } }
+
     var symbol: String {
         switch self {
         case .finder: return "face.smiling"
@@ -188,10 +192,12 @@ struct RepairView: View {
         VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(L("Repair")).font(.system(size: 26, weight: .heavy))
-                Text(L("Quick fixes. Each one asks you before doing anything; the ones with a lock also need your password."))
+                Text(RepairAction.passwordRepairsReady
+                     ? L("Quick fixes. Each one asks you before doing anything; the ones with a lock also need your password.")
+                     : L("Quick fixes. Each one asks you before doing anything."))
                     .font(.system(size: 13)).foregroundColor(Palette.sub)
             }
-            ForEach(RepairAction.allCases) { RepairRow(action: $0, model: model) }
+            ForEach(RepairAction.shown) { RepairRow(action: $0, model: model) }
             Text(L("Every repair you run is written down in Botiquín's log, in Application Support."))
                 .font(.system(size: 12)).foregroundColor(Palette.sub)
         }
@@ -236,7 +242,7 @@ struct RepairRow: View {
                         (Text(L("What is it: ")).bold() + Text(action.what))
                         (Text(L("What it will do: ")).bold() + Text(action.will))
                     }
-                    .font(.system(size: 12)).foregroundColor(Color(hex: 0xC7CAD3))
+                    .font(.system(size: 12)).foregroundColor(Palette.body)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.leading, 46)
                 }

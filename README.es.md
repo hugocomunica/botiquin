@@ -1,33 +1,51 @@
 # Botiquín
 
-Un botiquín de primeros auxilios para tu Mac: revisa su salud nada más abrirlo y explica lo que encuentra en palabras sencillas.
+![Botiquín](docs/hero-es.png)
 
-> **Estado: prueba de concepto (0.1).** Solo funciona la sección Diagnóstico. Las demás están diseñadas pero aún no programadas.
+**Revisa, entiende y arregla tu Mac, sin sustos.**
+Botiquín revisa tu Mac nada más abrirlo y explica lo que encuentra en palabras sencillas. Solo mira: no limpia ni cambia nada si no pulsas tú el botón.
 
-## Qué revisa (solo lectura, nada sale de tu Mac)
+> **Beta (0.9).** Funciona, pero es nueva. Si ves algo raro, [avísanos de un fallo](https://github.com/hugocomunica/botiquin/issues). En inglés se llama *Medic for Mac* ([README in English](README.md)).
 
-| Área | Cómo |
+![Funciones](docs/features-es.png)
+
+## Qué hace
+
+| Sección | Qué te da |
 |---|---|
-| Salud del disco | Estado SMART que da macOS (`diskutil info`) |
-| Espacio libre | Espacio disponible en el disco de arranque |
-| Batería | Capacidad y ciclos de carga (solo portátiles) |
-| Velocidad | Presión de memoria y carga del procesador |
-| Al encender | Agentes y servicios que no son de Apple |
-| Seguridad | FileVault, cortafuegos, Gatekeeper, SIP y versión de XProtect |
-| Copias | Time Machine: si está configurado y cuándo fue la última copia |
+| **Diagnóstico** | Seis revisiones de un vistazo (disco, espacio, velocidad, arranque, seguridad, copias), qué hacer con cada una, cuelgues del último mes y un informe que puedes copiar. |
+| **Discos** | Salud leída del propio disco: vida restante, temperatura, horas encendido, datos escritos, errores. Prueba de velocidad de cada disco. |
+| **Reparar** | Reparaciones seguras que no piden contraseña, explicadas antes de hacerlas. |
+| **Liberar espacio** | Papelera, descargas antiguas, cachés y registros. Tú eliges qué se va, y todo pasa antes por la Papelera. |
+| **Mantenimiento** | Time Machine, actualizaciones de macOS y un aviso semanal (apagado de serie). |
+| **Primeros auxilios** | Guías paso a paso: modo seguro, recuperación de macOS, Utilidad de Discos y más, para el chip de tu Mac. |
 
-## Compilar
+![Claro y oscuro](docs/light-dark-es.png)
 
-Necesita las herramientas de línea de comandos de Xcode (`xcode-select --install`). Funciona en macOS 12 o posterior, Apple silicon e Intel.
+Claro u oscuro: sigue a tu Mac.
+
+## Instalar
+
+1. Descarga `Medic.zip` desde [Releases](https://github.com/hugocomunica/botiquin/releases) y ábrelo.
+2. Arrastra la app a tu carpeta Aplicaciones.
+3. La app aún no está firmada por Apple, así que la primera vez macOS no la dejará abrir. Para abrirla igualmente:
+   - Intenta abrirla una vez, ve a **Ajustes del Sistema › Privacidad y seguridad**, baja y pulsa **Abrir igualmente**.
+   - O en Terminal: `xattr -dr com.apple.quarantine /Applications/Medic.app`
+
+Funciona en macOS 12 Monterey o posterior, en Apple silicon e Intel (app universal).
+
+## Privacidad
+
+Sin cuentas, sin analíticas, sin conexión a internet. Nada sale de tu Mac.
+
+## Compilarla tú
+
+Necesita las herramientas de línea de comandos de Xcode (`xcode-select --install`).
 
 ```sh
 ./build.sh
 open Botiquin.app
 ```
-
-## Privacidad
-
-Sin cuentas, sin analíticas, sin conexión a internet. Todo pasa en tu Mac.
 
 ## Licencia
 

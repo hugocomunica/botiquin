@@ -7,7 +7,7 @@ enum Report {
         let v = ProcessInfo.processInfo.operatingSystemVersion
         let app = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
         var lines = [
-            "Botiquín \(app) — " + L("Diagnosis"),
+            "\(Brand.name) \(app) — " + L("Diagnosis"),
             Date().formatted(date: .long, time: .shortened),
             "macOS \(v.majorVersion).\(v.minorVersion).\(v.patchVersion) · \(chip())",
             "",

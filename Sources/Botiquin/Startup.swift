@@ -97,7 +97,7 @@ struct StartupCard: View {
             }
             .padding(16)
             Text(L("Programs that macOS starts by itself, apart from Apple's own. Most come from apps you installed. One without a known developer is worth a look: it may be left over from an old app, or something you did not install."))
-                .font(.system(size: 12)).foregroundColor(Color(hex: 0xC7CAD3))
+                .font(.system(size: 12)).foregroundColor(Palette.body)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 16).padding(.bottom, 12)
 

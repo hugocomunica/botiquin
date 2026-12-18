@@ -241,7 +241,7 @@ struct MaintenanceRow: View {
                         (Text(L("What is it: ")).bold() + Text(task.what))
                         (Text(L("How often: ")).bold() + Text(task.why))
                     }
-                    .font(.system(size: 12)).foregroundColor(Color(hex: 0xC7CAD3))
+                    .font(.system(size: 12)).foregroundColor(Palette.body)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.leading, 46)
                 }

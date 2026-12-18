@@ -1,33 +1,51 @@
-# Botiquín
+# Medic for Mac
 
-A first-aid kit for your Mac: it checks the Mac's health as soon as it opens and explains what it finds in plain words.
+![Medic for Mac](docs/hero-en.png)
 
-> **Status: proof of concept (0.1).** Only the Diagnosis section works. The other sections are designed but not built yet.
+**Check, understand and fix your Mac, without the scary stuff.**
+Medic checks your Mac as soon as it opens and explains what it finds in plain words. It only looks: nothing is cleaned or changed unless you press the button yourself.
 
-## What it checks (read-only, nothing leaves your Mac)
+> **Beta (0.9).** It works, but it is new. If something looks wrong, please [report a problem](https://github.com/hugocomunica/botiquin/issues). The app is also available in Spanish as *Botiquín* ([léeme en español](README.es.md)).
 
-| Area | How |
+![Features](docs/features-en.png)
+
+## What it does
+
+| Section | What you get |
 |---|---|
-| Disk health | SMART status that macOS reports (`diskutil info`) |
-| Free space | Space available for important use on the startup disk |
-| Battery | Capacity and charge cycles (laptops only) |
-| Speed | Memory pressure and processor load |
-| At startup | Launch agents and daemons that are not Apple's |
-| Security | FileVault, firewall, Gatekeeper, SIP and XProtect version |
-| Backups | Time Machine: whether it is set up and when the last copy was made |
+| **Diagnosis** | Six checks in one look (disk, space, speed, startup items, security, backups), what to do about each one, Mac crashes from the last month, and a report you can copy. |
+| **Disks** | Health read from the drive itself: life left, temperature, hours on, data written, errors. A speed test for each disk. |
+| **Repair** | Safe repairs that need no password, explained before you run them. |
+| **Free up space** | Trash, old downloads, app caches and logs. You choose what goes, and everything goes to the Trash first. |
+| **Maintenance** | Time Machine, macOS updates and a weekly reminder (off by default). |
+| **First aid** | Step-by-step guides for Safe Mode, macOS Recovery, Disk Utility and more, for your Mac's own chip. |
 
-## Build
+![Light and dark](docs/light-dark-en.png)
 
-Needs the Xcode Command Line Tools (`xcode-select --install`). Works on macOS 12 or later, Apple silicon and Intel.
+Light or dark: Medic follows your Mac.
+
+## Install
+
+1. Download `Medic.zip` from [Releases](https://github.com/hugocomunica/botiquin/releases) and open it.
+2. Drag **Medic** to your Applications folder.
+3. The app is not signed by Apple yet, so the first time macOS will refuse to open it. To open it anyway:
+   - Try to open it once, then go to **System Settings › Privacy & Security**, scroll down and click **Open Anyway**.
+   - Or, in Terminal: `xattr -dr com.apple.quarantine /Applications/Medic.app`
+
+Works on macOS 12 Monterey or later, on Apple silicon and Intel (universal app).
+
+## Privacy
+
+No accounts, no analytics, no network. Nothing leaves your Mac.
+
+## Build it yourself
+
+Needs the Xcode Command Line Tools (`xcode-select --install`).
 
 ```sh
 ./build.sh
 open Botiquin.app
 ```
-
-## Privacy
-
-No accounts, no analytics, no network. Everything runs on your Mac.
 
 ## License
 

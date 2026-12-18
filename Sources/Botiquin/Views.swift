@@ -6,7 +6,7 @@ struct RootView: View {
     var body: some View {
         HStack(spacing: 0) {
             Sidebar(model: model)
-            Rectangle().fill(Color(hex: 0x262B34)).frame(width: 1)
+            Rectangle().fill(Palette.divider).frame(width: 1)
             ScrollViewReader { proxy in
             ScrollView {
                 Group {
@@ -21,6 +21,7 @@ struct RootView: View {
                     }
                 }
                 .padding(.horizontal, 32).padding(.vertical, 28)
+                .id("top")
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .onChange(of: model.scrollTo) { target in
@@ -33,7 +34,20 @@ struct RootView: View {
         }
         .foregroundColor(Palette.text)
         .background(Palette.background)
-        .onAppear { model.refresh() }
+        .onAppear {
+            // For screenshots: BOTIQUIN_APPEARANCE=light or dark forces one look; otherwise it follows the Mac.
+            switch ProcessInfo.processInfo.environment["BOTIQUIN_APPEARANCE"] {
+            case "light": NSApp.appearance = NSAppearance(named: .aqua)
+            case "dark": NSApp.appearance = NSAppearance(named: .darkAqua)
+            default: break
+            }
+            if let p = ProcessInfo.processInfo.environment["BOTIQUIN_PAGE"], let page = Page(rawValue: p) { model.section = page }
+            model.refresh()
+            Snapshot.scheduleIfAsked {
+                let to = ProcessInfo.processInfo.environment["BOTIQUIN_SCROLL"] ?? "top"
+                if to != "none" { model.scrollTo = to }
+            }
+        }
     }
 }
 
@@ -61,7 +75,12 @@ struct Sidebar: View {
             HStack(spacing: 10) {
                 RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Palette.green).frame(width: 30, height: 30)
                     .overlay(Image(systemName: "plus").font(.system(size: 16, weight: .heavy)).foregroundColor(Color(hex: 0x0C2614)))
-                Text("Botiquín").font(.system(size: 16, weight: .heavy))
+                Text(Brand.name).font(.system(size: 16, weight: .heavy))
+                Text("BETA").font(.system(size: 9.5, weight: .heavy)).tracking(0.6)
+                    .foregroundColor(Palette.pillText(.warn))
+                    .padding(.horizontal, 6).frame(height: 18)
+                    .background(Capsule().fill(Palette.pillBackground(.warn)))
+                    .help(L("This is a beta: it may have mistakes. Nothing is changed without asking you first."))
             }
             .padding(.horizontal, 8).padding(.top, 30).padding(.bottom, 16)
 
@@ -79,24 +98,31 @@ struct Sidebar: View {
                         }
                     }
                     .padding(.horizontal, 8).frame(height: 42)
-                    .foregroundColor(model.section == s ? .white : Color(hex: 0xC7C9D1))
-                    .background(RoundedRectangle(cornerRadius: 10).fill(model.section == s ? Palette.selected : .clear))
+                    .foregroundColor(model.section == s ? Palette.sidebarCurrent : Palette.sidebarText)
+                    .background(RoundedRectangle(cornerRadius: 10).fill(model.section == s ? Palette.sidebarSelected : .clear))
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
             Spacer()
             HStack(spacing: 10) {
-                IconTile(symbol: "cpu", color: Color(hex: 0x3A404C), size: 32)
+                IconTile(symbol: "cpu", color: Palette.macTile, size: 32)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(Self.macName).font(.system(size: 13, weight: .semibold)).lineLimit(1)
                     Text(Self.chipName).font(.system(size: 12)).foregroundColor(Palette.sub)
                 }
             }
             .padding(12).frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Color(hex: 0x20252E)))
-            Text(L("Nothing leaves your Mac.")).font(.system(size: 11)).foregroundColor(Color(hex: 0x7D828E))
+            .background(RoundedRectangle(cornerRadius: 12).fill(Palette.macCard))
+            Text(L("Nothing leaves your Mac.")).font(.system(size: 11)).foregroundColor(Palette.footnote)
                 .padding(.horizontal, 6).padding(.top, 6)
+            HStack(spacing: 4) {
+                Text(L("Version %@", Beta.version))
+                Text("·")
+                Button(L("Report a problem")) { NSWorkspace.shared.open(Beta.issues) }
+                    .buttonStyle(.plain).foregroundColor(Palette.blue)
+            }
+            .font(.system(size: 11)).foregroundColor(Palette.footnote).padding(.horizontal, 6)
         }
         .padding(.horizontal, 12).padding(.bottom, 16)
         .frame(width: 236)
@@ -104,7 +130,8 @@ struct Sidebar: View {
         .background(Palette.sidebar)
     }
 
-    private static let macName = Host.current().localizedName ?? "Mac"
+    private static let macName = ProcessInfo.processInfo.environment["BOTIQUIN_MAC_NAME"]
+        ?? Host.current().localizedName ?? "Mac"
 
     private static let chipName: String = {
         var size = 0
@@ -143,10 +170,11 @@ struct Card<Content: View>: View {
 struct PillButton: View {
     let title: String
     var color: Color = Palette.accent
+    var textColor: Color = .white
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            Text(title).font(.system(size: 12.5, weight: .semibold)).foregroundColor(.white)
+            Text(title).font(.system(size: 12.5, weight: .semibold)).foregroundColor(textColor)
                 .padding(.horizontal, 16).frame(maxWidth: .infinity).frame(height: 32)
                 .background(Capsule().fill(color))
         }

@@ -365,7 +365,7 @@ struct SpaceRow: View {
                         (Text(L("What is it: ")).bold() + Text(item.what))
                         (Text(L("What it will do: ")).bold() + Text(item.will))
                     }
-                    .font(.system(size: 12)).foregroundColor(Color(hex: 0xC7CAD3))
+                    .font(.system(size: 12)).foregroundColor(Palette.body)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.leading, 46)
                 }
@@ -574,11 +574,11 @@ struct ConfirmStrip: View {
             Image(systemName: "questionmark.circle.fill").font(.system(size: 18)).foregroundColor(Palette.orange)
             VStack(alignment: .leading, spacing: 2) {
                 Text(question).font(.system(size: 13, weight: .bold))
-                Text(detail).font(.system(size: 12)).foregroundColor(Color(hex: 0xC7CAD3))
+                Text(detail).font(.system(size: 12)).foregroundColor(Palette.body)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
-            PillButton(title: L("Cancel"), color: Palette.selected, action: cancel).frame(width: 120)
+            PillButton(title: L("Cancel"), color: Palette.selected, textColor: Palette.text, action: cancel).frame(width: 120)
             PillButton(title: action, color: Palette.red, action: confirm).frame(width: 170)
         }
         .padding(12)

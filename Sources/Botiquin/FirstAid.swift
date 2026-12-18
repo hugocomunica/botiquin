@@ -189,7 +189,7 @@ struct GuideRow: View {
                         (Text(L("What is it: ")).bold() + Text(guide.what))
                         (Text(L("When to use it: ")).bold() + Text(guide.when))
                     }
-                    .font(.system(size: 12)).foregroundColor(Color(hex: 0xC7CAD3))
+                    .font(.system(size: 12)).foregroundColor(Palette.body)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.leading, 46)
                 }

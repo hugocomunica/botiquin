@@ -1,3 +1,7 @@
+/* The app's name in English: change it here only (and in InfoPlist.strings). */
+"app.name" = "Medic";
+"app.tagline" = "Medic for Mac";
+
 "%d%% capacity" = "%d%% capacity";
 "Could not check: %@." = "Could not check: %@.";
 "Check again" = "Check again";
@@ -321,3 +325,9 @@
 "Normal for a hard disk: 100 to 250 MB/s." = "Normal for a hard disk: 100 to 250 MB/s.";
 "Normal over USB: 400 to 1,000 MB/s for an SSD; much less means a slow cable or port." = "Normal over USB: 400 to 1,000 MB/s for an SSD; much less means a slow cable or port.";
 "Normal for an external SSD over Thunderbolt: 1,000 MB/s or more." = "Normal for an external SSD over Thunderbolt: 1,000 MB/s or more.";
+
+/* Beta */
+"This is a beta: it may have mistakes. Nothing is changed without asking you first." = "This is a beta: it may have mistakes. Nothing is changed without asking you first.";
+"Version %@" = "Version %@";
+"Report a problem" = "Report a problem";
+"Quick fixes. Each one asks you before doing anything." = "Quick fixes. Each one asks you before doing anything.";
