@@ -247,6 +247,7 @@ struct DiskRow: View {
                         .background(Capsule().fill(Palette.pillBackground(.warn)))
                 }
                 if let d = disk.smartData { SMARTLine(data: d) }
+                if !disk.volumes.isEmpty && !disk.readFailed { SpeedLine(disk: disk) }
                 if disk.volumes.isEmpty {
                     Text(L("No volumes in use on this disk.")).font(.system(size: 12)).foregroundColor(Palette.sub)
                 } else {

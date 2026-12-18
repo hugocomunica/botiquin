@@ -7,6 +7,7 @@ struct RootView: View {
         HStack(spacing: 0) {
             Sidebar(model: model)
             Rectangle().fill(Color(hex: 0x262B34)).frame(width: 1)
+            ScrollViewReader { proxy in
             ScrollView {
                 Group {
                     switch model.section {
@@ -21,6 +22,12 @@ struct RootView: View {
                 }
                 .padding(.horizontal, 32).padding(.vertical, 28)
                 .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .onChange(of: model.scrollTo) { target in
+                guard let target else { return }
+                withAnimation { proxy.scrollTo(target, anchor: .top) }
+                model.scrollTo = nil
+            }
             }
             .background(Palette.background)
         }

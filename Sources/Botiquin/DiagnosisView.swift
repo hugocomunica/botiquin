@@ -28,7 +28,9 @@ struct DiagnosisView: View {
                 topRow
                 middleRow
                 if !model.problems.isEmpty { toDo }
+                MacCrashCard(events: model.macCrashes)
                 CrashCard(groups: model.crashes)
+                StartupCard(items: model.startup, showAll: $model.showAllStartup).id("startup")
             }
         }
     }
@@ -136,7 +138,11 @@ struct DiagnosisView: View {
                     // Fixed columns, so the labels and buttons line up from row to row.
                     HStack { StatusPill(status: c.status); Spacer(minLength: 0) }.frame(width: 110)
                     PillButton(title: action(c.area).0, color: c.status == .bad ? Color(hex: 0xC7342B) : Palette.accent) {
-                        model.section = action(c.area).1
+                        if c.area == .startup {
+                            model.scrollTo = "startup"
+                        } else {
+                            model.section = action(c.area).1
+                        }
                     }
                     .frame(width: 170)
                 }
