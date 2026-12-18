@@ -1,5 +1,7 @@
 # Medic for Mac
 
+[![Downloads](https://img.shields.io/github/downloads/hugocomunica/botiquin/total?label=downloads&color=30D158)](https://github.com/hugocomunica/botiquin/releases) [![Ko-fi](https://img.shields.io/badge/buy%20me%20a%20coffee-Ko--fi-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/hugocomunica)
+
 ![Medic for Mac](docs/hero-en.png)
 
 **Check, understand and fix your Mac, without the scary stuff.**
@@ -46,6 +48,10 @@ Needs the Xcode Command Line Tools (`xcode-select --install`).
 ./build.sh
 open Botiquin.app
 ```
+
+## Support
+
+Medic is free. If it helps you, you can [buy me a coffee on Ko-fi](https://ko-fi.com/hugocomunica). Thank you!
 
 ## License
 

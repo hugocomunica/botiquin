@@ -1,5 +1,7 @@
 # Botiquín
 
+[![Descargas](https://img.shields.io/github/downloads/hugocomunica/botiquin/total?label=descargas&color=30D158)](https://github.com/hugocomunica/botiquin/releases) [![Ko-fi](https://img.shields.io/badge/inv%C3%ADtame%20a%20un%20caf%C3%A9-Ko--fi-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/hugocomunica)
+
 ![Botiquín](docs/hero-es.png)
 
 **Revisa, entiende y arregla tu Mac, sin sustos.**
@@ -46,6 +48,10 @@ Necesita las herramientas de línea de comandos de Xcode (`xcode-select --instal
 ./build.sh
 open Botiquin.app
 ```
+
+## Apoyar
+
+Botiquín es gratis. Si te ayuda, puedes [invitarme a un café en Ko-fi](https://ko-fi.com/hugocomunica). ¡Gracias!
 
 ## Licencia
 
