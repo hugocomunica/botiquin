@@ -74,7 +74,7 @@ enum SpaceScanner {
     }
 
     static func oldDownloads() -> SpaceItem {
-        let dir = home.appendingPathComponent("Downloads")
+        let dir = Cleaner.root("downloads")
         var item = SpaceItem(id: "downloads", title: L("Old downloads"), symbol: "arrow.down.circle", color: Palette.blue,
                              what: L("Files in Downloads that arrived more than 90 days ago. Installers and things you already used often stay there."),
                              will: L("It will move the ones you choose to the Trash. You pick them one by one."))
@@ -88,11 +88,10 @@ enum SpaceScanner {
             item.missing = !item.needsAccess
             return item
         }
-        let cutoff = Date().addingTimeInterval(-90 * 86_400)
+        let cutoff = Date().addingTimeInterval(-Cleaner.downloadsAge)
         var n = 0
         for u in list {
-            let v = try? u.resourceValues(forKeys: Set(k))
-            guard let d = v?.addedToDirectoryDate ?? v?.contentModificationDate, d < cutoff else { continue }
+            guard let d = Cleaner.arrived(u), d < cutoff else { continue }
             item.size += folderSize(u).size
             n += 1
         }
@@ -146,7 +145,7 @@ enum SpaceScanner {
             folderItem("trash", L("Trash"), "trash", Palette.gray,
                        what: L("Files you already threw away. They still take up room until the Trash is emptied."),
                        will: L("It will empty the Trash, after asking you."),
-                       paths: [home.appendingPathComponent(".Trash")]),
+                       paths: [Cleaner.root("trash")]),
             oldDownloads(),
             folderItem("caches", L("App caches"), "shippingbox", Palette.purple,
                        what: L("Temporary copies apps keep to go faster. Apps make them again when they need them."),
@@ -219,13 +218,39 @@ final class SpaceModel: ObservableObject {
             let list = Cleaner.entries(kind)
             await MainActor.run {
                 self.cleanEntries = list
-                self.cleanChecked = Set(list.filter { !$0.protected && $0.appRunning == nil && $0.size > 0 }.map(\.id))
+                switch kind {
+                case "downloads": self.cleanChecked = []          // your own files: you tick them yourself
+                case "trash": self.cleanChecked = Set(list.map(\.id))
+                default: self.cleanChecked = Set(list.filter { !$0.protected && $0.appRunning == nil && $0.size > 0 }.map(\.id))
+                }
                 self.cleanLoading = false
             }
         }
     }
 
     var cleanSelection: [CleanEntry] { cleanEntries.filter { cleanChecked.contains($0.id) && !$0.protected } }
+
+    func checkAll(_ on: Bool) {
+        cleanAsking = false
+        cleanChecked = on ? Set(cleanEntries.filter { !$0.protected }.map(\.id)) : []
+    }
+
+    @Published var emptying = false
+
+    func runEmptyTrash() {
+        cleanAsking = false
+        emptying = true
+        Task.detached(priority: .userInitiated) {
+            let r = Cleaner.emptyTrash()
+            await MainActor.run {
+                self.cleanResult["trash"] = (r.freed, r.count, r.skipped)
+                self.emptying = false
+                self.cleanOpen = nil
+                self.loading = false
+                self.refresh()
+            }
+        }
+    }
 
     func checkToggle(_ id: String) {
         cleanAsking = false
@@ -321,7 +346,11 @@ struct SpaceRow: View {
                             NSWorkspace.shared.activateFileViewerSelecting(item.reveal)
                         }
                     }
-                    if (item.id == "caches" || item.id == "logs") && !item.missing && !item.needsAccess {
+                    if item.id == "trash" && !item.missing && !item.needsAccess {
+                        SmallButton(symbol: "trash", title: model.cleanOpen == item.id ? L("Close") : L("See and empty")) {
+                            model.showClean(item.id)
+                        }
+                    } else if ["caches", "logs", "downloads"].contains(item.id) && !item.missing && !item.needsAccess {
                         SmallButton(symbol: "checklist", title: model.cleanOpen == item.id ? L("Close") : L("Choose and clean")) {
                             model.showClean(item.id)
                         }
@@ -329,7 +358,7 @@ struct SpaceRow: View {
                         SmallButton(symbol: "trash", title: L("Soon (will go to the Trash)"), enabled: false) {}
                     }
                 }
-                if let r = model.cleanResult[item.id] { CleanResultView(result: r) }
+                if let r = model.cleanResult[item.id] { CleanResultView(result: r, emptied: item.id == "trash") }
                 if model.cleanOpen == item.id { CleanList(model: model) }
                 if model.open.contains(item.id) {
                     VStack(alignment: .leading, spacing: 6) {
@@ -411,14 +440,36 @@ struct CleanList: View {
                 HStack(spacing: 8) { ProgressView().controlSize(.small); Text(L("Measuring…")) }
                     .font(.system(size: 12)).foregroundColor(Palette.sub)
             }
-            ForEach(model.cleanEntries) { e in
+            if !model.cleanLoading && model.cleanEntries.isEmpty {
+                Text(isDownloads ? L("No downloads older than 90 days.") : L("Nothing here right now."))
+                    .font(.system(size: 12)).foregroundColor(Palette.sub)
+            }
+            if isDownloads && !model.cleanEntries.isEmpty {
+                HStack {
+                    Text(L("Your own files: none are ticked. Tick the ones you no longer need."))
+                        .font(.system(size: 11.5)).foregroundColor(Palette.sub)
+                    Spacer()
+                    SmallButton(symbol: "checklist", title: model.cleanChecked.isEmpty ? L("Tick all") : L("Untick all")) {
+                        model.checkAll(model.cleanChecked.isEmpty)
+                    }
+                }
+            }
+            if isTrash && !model.cleanEntries.isEmpty {
+                Text(L("This is what is in the Trash now. Emptying it deletes all of it for good."))
+                    .font(.system(size: 11.5)).foregroundColor(Palette.sub)
+            }
+            ForEach(isTrash ? Array(model.cleanEntries.prefix(40)) : model.cleanEntries) { e in
                 HStack(spacing: 10) {
+                    if isTrash {
+                        Image(systemName: "doc").font(.system(size: 13)).foregroundColor(Palette.sub).frame(width: 15)
+                    } else {
                     Button { model.checkToggle(e.id) } label: {
                         Image(systemName: model.cleanChecked.contains(e.id) && !e.protected ? "checkmark.square.fill" : "square")
                             .font(.system(size: 15))
                             .foregroundColor(e.protected ? Palette.sub.opacity(0.4) : Palette.blue)
                     }
                     .buttonStyle(.plain).disabled(e.protected)
+                    }
                     VStack(alignment: .leading, spacing: 1) {
                         Text(e.url.lastPathComponent).font(.system(size: 12.5, weight: .semibold)).lineLimit(1)
                         if e.protected {
@@ -426,13 +477,40 @@ struct CleanList: View {
                         } else if let app = e.appRunning {
                             Text(L("%@ is open: close the app first.", app)).font(.system(size: 11))
                                 .foregroundColor(Palette.pillText(.warn))
+                        } else if isDownloads, let d = e.date {
+                            Text(L("Arrived %@", d.formatted(date: .abbreviated, time: .omitted)))
+                                .font(.system(size: 11)).foregroundColor(Palette.sub)
                         }
                     }
                     Spacer()
                     Text(bytesText(e.size)).font(.system(size: 12)).foregroundColor(Palette.sub).monospacedDigit()
                 }
             }
-            if !model.cleanLoading {
+            if isTrash && model.cleanEntries.count > 40 {
+                Text(L("…and %d more.", model.cleanEntries.count - 40)).font(.system(size: 11.5)).foregroundColor(Palette.sub)
+            }
+            if model.emptying {
+                HStack(spacing: 8) { ProgressView().controlSize(.small); Text(L("Emptying the Trash…")) }
+                    .font(.system(size: 12)).foregroundColor(Palette.sub)
+            } else if isTrash && !model.cleanLoading && !model.cleanEntries.isEmpty {
+                let total = model.cleanEntries.reduce(0) { $0 + $1.size }
+                HStack {
+                    Text(L("%d items · %@", model.cleanEntries.count, bytesText(total))).font(.system(size: 12, weight: .semibold))
+                    Spacer()
+                    if !model.cleanAsking {
+                        PillButton(title: L("Empty Trash"), color: Palette.red) { model.cleanAsking = true }.frame(width: 190)
+                    }
+                }
+                .padding(.top, 6)
+                if model.cleanAsking {
+                    ConfirmStrip(question: L("Empty the Trash?"),
+                                 detail: L("%d items, %@, will be deleted for good. This cannot be undone.",
+                                           model.cleanEntries.count, bytesText(total)),
+                                 action: L("Empty Trash"),
+                                 cancel: { model.cleanAsking = false },
+                                 confirm: { model.runEmptyTrash() })
+                }
+            } else if !model.cleanLoading && !isTrash && !model.cleanEntries.isEmpty {
                 HStack {
                     let sel = model.cleanSelection
                     Text(L("%d chosen · %@", sel.count, bytesText(sel.reduce(0) { $0 + $1.size })))
@@ -445,7 +523,7 @@ struct CleanList: View {
                 }
                 .padding(.top, 6)
                 if model.cleanAsking {
-                    ConfirmStrip(question: Cleaner.question(count: model.cleanSelection.count),
+                    ConfirmStrip(question: Cleaner.question(count: model.cleanSelection.count, kind: model.cleanOpen ?? ""),
                                  detail: Cleaner.questionDetail(total: model.cleanSelection.reduce(0) { $0 + $1.size }),
                                  action: L("Move to Trash"),
                                  cancel: { model.cleanAsking = false },
@@ -455,18 +533,23 @@ struct CleanList: View {
         }
         .padding(.leading, 46)
     }
+
+    private var isTrash: Bool { model.cleanOpen == "trash" }
+    private var isDownloads: Bool { model.cleanOpen == "downloads" }
 }
 
 struct CleanResultView: View {
     let result: (moved: Int64, count: Int, skipped: [Skipped])
+    var emptied = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(L("Moved to the Trash: %@. Empty the Trash to free the space.", bytesText(result.moved)))
+                Text(emptied ? L("Trash emptied: %@ freed.", bytesText(result.moved))
+                             : L("Moved to the Trash: %@. Empty the Trash to free the space.", bytesText(result.moved)))
                     .font(.system(size: 12.5, weight: .semibold)).foregroundColor(Palette.pillText(.ok))
                 Spacer()
-                SmallButton(symbol: "trash", title: L("Open the Trash")) { Cleaner.openTrash() }
+                if !emptied { SmallButton(symbol: "trash", title: L("Open the Trash")) { Cleaner.openTrash() } }
             }
             ForEach(result.skipped) { s in
                 Text(L("Skipped %@: %@", s.name, s.reason)).font(.system(size: 11.5)).foregroundColor(Palette.sub)

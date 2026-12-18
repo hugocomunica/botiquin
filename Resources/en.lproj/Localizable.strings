@@ -257,3 +257,22 @@
 "Re-index Spotlight now?" = "Re-index Spotlight now?";
 "Quick fixes. Each one asks you before doing anything; the ones with a lock also need your password." = "Quick fixes. Each one asks you before doing anything; the ones with a lock also need your password.";
 "Cancelled" = "Cancelled";
+
+/* Trash and old downloads */
+"See and empty" = "See and empty";
+"No downloads older than 90 days." = "No downloads older than 90 days.";
+"Nothing here right now." = "Nothing here right now.";
+"Your own files: none are ticked. Tick the ones you no longer need." = "Your own files: none are ticked. Tick the ones you no longer need.";
+"Tick all" = "Tick all";
+"Untick all" = "Untick all";
+"This is what is in the Trash now. Emptying it deletes all of it for good." = "This is what is in the Trash now. Emptying it deletes all of it for good.";
+"Arrived %@" = "Arrived %@";
+"…and %d more." = "…and %d more.";
+"Emptying the Trash…" = "Emptying the Trash…";
+"%d items · %@" = "%d items · %@";
+"Empty Trash" = "Empty Trash";
+"Empty the Trash?" = "Empty the Trash?";
+"%d items, %@, will be deleted for good. This cannot be undone." = "%d items, %@, will be deleted for good. This cannot be undone.";
+"Trash emptied: %@ freed." = "Trash emptied: %@ freed.";
+"Move 1 item to the Trash?" = "Move 1 item to the Trash?";
+"Move %d items to the Trash?" = "Move %d items to the Trash?";

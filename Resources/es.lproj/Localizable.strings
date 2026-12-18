@@ -330,3 +330,22 @@
 "Re-index Spotlight now?" = "¿Reindexar Spotlight ahora?";
 "Quick fixes. Each one asks you before doing anything; the ones with a lock also need your password." = "Arreglos rápidos. Cada uno te pregunta antes de hacer nada; los del candado además piden tu contraseña.";
 "Cancelled" = "Cancelado";
+
+/* Trash and old downloads */
+"See and empty" = "Ver y vaciar";
+"No downloads older than 90 days." = "No hay descargas de hace más de 90 días.";
+"Nothing here right now." = "Ahora mismo no hay nada.";
+"Your own files: none are ticked. Tick the ones you no longer need." = "Son archivos tuyos: no hay ninguno marcado. Marca los que ya no necesites.";
+"Tick all" = "Marcar todos";
+"Untick all" = "Desmarcar todos";
+"This is what is in the Trash now. Emptying it deletes all of it for good." = "Esto es lo que hay ahora en la Papelera. Al vaciarla se borra todo para siempre.";
+"Arrived %@" = "Llegó el %@";
+"…and %d more." = "…y %d más.";
+"Emptying the Trash…" = "Vaciando la Papelera…";
+"%d items · %@" = "%d elementos · %@";
+"Empty Trash" = "Vaciar Papelera";
+"Empty the Trash?" = "¿Vaciar la Papelera?";
+"%d items, %@, will be deleted for good. This cannot be undone." = "Se borrarán para siempre %d elementos (%@). No se puede deshacer.";
+"Trash emptied: %@ freed." = "Papelera vaciada: %@ liberados.";
+"Move 1 item to the Trash?" = "¿Mover 1 elemento a la Papelera?";
+"Move %d items to the Trash?" = "¿Mover %d elementos a la Papelera?";
